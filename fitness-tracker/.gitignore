@@ -8,8 +8,13 @@
 
 # Node
 /node_modules
+**/.venv/
 npm-debug.log
 yarn-error.log
+
+# Firebase Admin credentials (never commit private service account keys)
+*firebase-adminsdk*.json
+*service-account*.json
 
 # IDEs and editors
 .idea/

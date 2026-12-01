@@ -4,12 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FitnessService } from '../../services/fitness.service';
 import { User } from '../../models/fitness.models';
 
-@Component({
-  selector: 'app-user-form',
-  imports: [FormsModule, RouterLink],
-  templateUrl: './user-form.component.html',
-  styleUrl: './user-form.component.scss'
-})
+@Component({ selector: 'app-user-form', imports: [FormsModule, RouterLink], templateUrl: './user-form.component.html', styleUrl: './user-form.component.scss' })
 export class UserFormComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -20,39 +15,30 @@ export class UserFormComponent {
   protected pouzivatel: User = this.vytvorModel();
   protected readonly nadpis = this.uprava ? 'Upraviť používateľa' : 'Pridať používateľa';
 
-  constructor() {
-    const existujuci = this.idPovodnehoPouzivatela
-      ? this.fitnessService.najdiPouzivatela(this.idPovodnehoPouzivatela)
-      : undefined;
-    if (existujuci) this.pouzivatel = { ...existujuci };
+  constructor() { if (this.idPovodnehoPouzivatela) void this.nacitaj(this.idPovodnehoPouzivatela); }
+
+  private async nacitaj(id: string): Promise<void> {
+    try {
+      const existujuci = await this.fitnessService.najdiPouzivatela(id);
+      if (existujuci) this.pouzivatel = { ...existujuci };
+      else this.chyba = 'Používateľa sa nepodarilo nájsť.';
+    } catch (error) { this.chyba = error instanceof Error ? error.message : 'Nepodarilo sa načítať profil.'; }
   }
 
-  protected uloz(): void {
+  protected async uloz(): Promise<void> {
     const user = this.pouzivatel;
     if (!user.meno.trim() || !user.osobneCislo.trim() || !user.telCislo.trim()) {
-      this.chyba = 'Vyplň meno, osobné číslo a telefón.';
+      this.chyba = 'Vyplňte meno, osobné číslo a telefón.';
       return;
     }
-    const duplicita = this.fitnessService.najdiPouzivatela(user.osobneCislo);
-    if (!this.uprava && duplicita) {
-      this.chyba = 'Používateľ s týmto osobným číslom už existuje.';
-      return;
-    }
-    if (this.uprava) {
-      if (!this.fitnessService.upravPouzivatela(this.idPovodnehoPouzivatela!, user)) {
-        this.chyba = 'Používateľa sa nepodarilo nájsť.';
-        return;
-      }
-    } else {
-      this.fitnessService.pridajPouzivatela(user);
-    }
-    void this.router.navigate(['/pouzivatel', user.osobneCislo]);
+    try {
+      if (this.uprava) await this.fitnessService.upravPouzivatela(this.idPovodnehoPouzivatela!, user);
+      else await this.fitnessService.pridajPouzivatela(user);
+      await this.router.navigate(['/pouzivatel', user.osobneCislo]);
+    } catch (error) { this.chyba = error instanceof Error ? error.message : 'Používateľa sa nepodarilo uložiť.'; }
   }
 
   private vytvorModel(): User {
-    return {
-      meno: '', datumNarodenia: '', pohlavie: '', osobneCislo: '', telCislo: '',
-      partner: '', fitnessKarta: [], zoznamPlanovanychTreningov: []
-    };
+    return { meno: '', datumNarodenia: '', pohlavie: '', osobneCislo: '', telCislo: '', partner: '', fitnessKarta: [], zoznamPlanovanychTreningov: [] };
   }
 }
